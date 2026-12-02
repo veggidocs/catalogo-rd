@@ -1,0 +1,41 @@
+# Gera o catálogo do RD Station a partir do feed do Google da Uoou e publica no GitHub Pages.
+# Link fixo para cadastrar no RD: https://veggidocs.github.io/catalogo-rd/rd-catalogo.xml
+name: Atualizar catálogo RD
+
+on:
+  schedule:
+    - cron: "15 9 * * *"     # 1x por dia, 09:15 UTC = 06:15 em Brasília
+  workflow_dispatch:          # botão "Run workflow" para atualizar na hora
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  gerar:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}rd-catalogo.xml
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Converter feed da Uoou
+        run: |
+          mkdir -p site
+          python converter.py site/rd-catalogo.xml
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+      - id: deploy
+        uses: actions/deploy-pages@v4
